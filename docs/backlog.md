@@ -458,6 +458,65 @@ Worked top to bottom by `/next`. Status: `Ready` · `In progress` · `Blocked: <
   cascades) within the 1024 map budget. Per-step allocations in `Game.update` (dynamic solids array) are
   small but worth pooling if profiling shows GC pauses.
 
+### T-023 Animated lava surface generated in code
+
+- Status: Ready
+- Milestone: M3
+- Labels: art, feature
+- Goal: lava pools read as molten and dangerous at a glance: a glowing, slowly flowing surface with a darker
+  crust on the sides, instead of a flat orange box.
+- Acceptance criteria:
+  - [ ] Pure pattern module (no Babylon imports, e.g. `src/game/surfaces/patterns.ts`): seeded, tileable
+        noise/cell pattern → RGBA pixels for a given size and palette; unit-tested for determinism,
+        tileability (left/right and top/bottom edges match) and value range.
+  - [ ] Lava material: the pattern uploaded once as a small texture (≤ 256², `RawTexture` or
+        `DynamicTexture`), emissive glow so it stays bright in shade, UVs projected in world space
+        (texel size independent of box size, no stretching on long pools); sides darker than the top.
+  - [ ] Flow animated by scrolling/rotating UV offsets from **simulation time**, so `?test=1&freeze=N`
+        screenshots stay deterministic; works on WebGPU and WebGL2.
+  - [ ] Hazard solids stay merged (one mesh per look); draw calls within the T-018 budget; texture and
+        material disposed with the course.
+  - [ ] Debug API: `surfaces()` → per look (`lava`, …) the mesh count and current UV offset.
+- Verification: unit tests for the pattern; e2e: `surfaces().lava.offset` changes between two step counts and
+  is equal for equal steps; perf e2e; stage 2 screenshot and visual baselines reviewed.
+- Notes: generated in code per the GDD (no image files). The palette's hazard colour stays the base so the
+  colour code (hazards red/orange) holds.
+
+### T-024 Water: a second deadly kill-floor look
+
+- Status: Ready
+- Milestone: M3
+- Labels: feature, art
+- Goal: stages can use water instead of lava; it is just as deadly (touch = respawn) but looks like rippling
+  blue water, so stages get variety without new rules.
+- Acceptance criteria:
+  - [ ] Course data: hazard solids get an optional `look: 'lava' | 'water'` (default `lava`); collision, kill
+        and validation/reachability treat both the same. Death cause stays `hazard`.
+  - [ ] Water material from the same pattern module (T-023): blue/teal palette, slight transparency or
+        lighter top, ripples animated from simulation time.
+  - [ ] Course 1 uses water in at least one place (e.g. under stage 3's vanishing platforms) with the stage
+        still passing the reachability check. Note: changing the layout resets saved bests (`courseKey`).
+  - [ ] `surfaces()` reports the water look too.
+- Verification: unit tests for validation with both looks; e2e: teleport onto water → `deaths` increments and
+  `lastDeath === 'hazard'`; visual baseline of the water stage reviewed.
+
+### T-001 Sky backdrop, drifting cloud sea and lighting for the sky-island look
+
+- Status: Ready
+- Milestone: M3
+- Labels: tech, art
+- Goal: replace the flat clear colour with a gradient sky and a sea of slowly drifting clouds below the islands,
+  and tune lighting for the bright low-poly style. (Originally "image-based lighting"; retargeted because the
+  art direction has no metallic PBR surfaces.)
+- Acceptance criteria:
+  - [ ] Gradient sky (material that works on WebGPU and WebGL2) that follows the camera.
+  - [ ] Cloud sea below the course (above `killY`, so falling still reads as "into the clouds"): soft cloud
+        texture from the T-023 pattern module, drifting from simulation time; never collides.
+  - [ ] Lighting tuned so platform tops no longer saturate (noted in T-020) and colours match the palette.
+  - [ ] No texture files (generated in code); draw calls within the T-018 budget.
+- Verification: e2e smoke (no console errors), `surfaces()` reports the cloud drift; visual baselines reviewed
+  on WebGPU and WebGL2.
+
 ### T-022 Sharp player shadow on a long course
 
 - Status: Ready
@@ -474,17 +533,3 @@ Worked top to bottom by `/next`. Status: `Ready` · `In progress` · `Blocked: <
 - Verification: visual baselines at a far checkpoint reviewed at full size; perf e2e.
 - Notes: from T-018. Per-step allocations in `Game.update` (dynamic solids array) are small; pool them only
   if profiling on a phone shows GC pauses.
-
-### T-001 Sky backdrop and final lighting for the sky-island look
-
-- Status: Ready
-- Milestone: M3
-- Labels: tech, art
-- Goal: replace the flat clear colour with a gradient sky and cloud sea below the islands, and tune lighting for
-  the bright low-poly style. (Originally "image-based lighting"; retargeted because the art direction has no
-  metallic PBR surfaces.)
-- Acceptance criteria:
-  - [ ] Gradient sky (shader/material that works on WebGPU and WebGL2) and a cloud layer below the course.
-  - [ ] Any texture is loaded from a relative URL (works under `/play/game1/`).
-  - [ ] Visual baselines updated and reviewed on WebGPU and WebGL2.
-- Verification: e2e smoke (no console 404s), visual baseline.

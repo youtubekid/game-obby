@@ -43,7 +43,8 @@
   each introduces one obstacle family, the last stage mixes them.
 - Obstacles (first course):
   - Jumps & platforms: gaps, stepping stones, moving platforms (linear/circular), vanishing/timed platforms.
-  - Hazards: lava/kill floors, spinning bars, falling into the void → respawn at checkpoint.
+  - Hazards: lava and water kill floors (both deadly: touching either respawns you; water is a second look,
+    not swimming), spinning bars, falling into the void → respawn at checkpoint.
   - Climbing & beams: climbable walls (truss-style ladders), narrow balance beams.
 - No enemies, no physics-simulated obstacles (seesaws, bounce pads, rolling balls) for now.
 - Course data should be declarative (stage/obstacle definitions) so stages are easy to add and test.
@@ -59,6 +60,8 @@
 - Visual style: stylised low-poly, bright saturated colours, flat/simple shading, soft shadows. Each obstacle
   family has a consistent colour code (e.g. hazards red/orange, checkpoints green, climbable surfaces striped).
 - Asset sources: built in code from primitives (no import pipeline). glTF only if a later need appears.
+- Surface textures are generated in code, not image files: lava flows and glows, water ripples, the cloud sea
+  drifts. Animated from simulation time, so test screenshots stay deterministic.
 - Audio: sound effects only (jump, land, checkpoint, death/respawn, finish), no music. Free-licensed (CC0) or
   generated sounds; mute toggle in the HUD. Audio starts only after the first user gesture (mobile autoplay rules).
 
