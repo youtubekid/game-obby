@@ -26,6 +26,9 @@ export interface Aabb {
  */
 export type SolidKind = 'platform' | 'checkpoint' | 'hazard' | 'climbable' | 'finish';
 
+/** How a hazard floor looks; every look is equally deadly (GDD: water is not for swimming). */
+export type HazardLook = 'lava' | 'water';
+
 /** A static box in the course, described by its centre and full size. */
 export interface Solid {
   readonly id: string;
@@ -34,6 +37,8 @@ export interface Solid {
   readonly size: Vec3;
   /** Optional colour override as `#rrggbb`; otherwise the kind's palette colour is used. */
   readonly color?: string;
+  /** Hazards only: the animated surface it is drawn with (default `lava`). Gameplay is the same. */
+  readonly look?: HazardLook;
 }
 
 /**

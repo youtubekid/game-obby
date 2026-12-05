@@ -15,6 +15,7 @@ import {
   type Vec3,
 } from '../../src/game/course/types';
 import { validateCourse } from '../../src/game/course/validateCourse';
+import { courseColorCount, meshGroups, solidSurface } from '../../src/game/course/palette';
 
 const box = (id: string, x: number, y: number, z: number, size = 2): Solid => ({
   id,
@@ -71,6 +72,13 @@ describe('validateCourse', () => {
     );
     expect(errors).toContain('Duplicate solid id "a"');
     expect(errors.some((e) => e.includes('invalid colour'))).toBe(true);
+  });
+
+  it('accepts a look on hazards only', () => {
+    const water: Solid = { ...box('w', 4, 0, 0), kind: 'hazard', look: 'water' };
+    expect(validateCourse(courseWith([box('a', 0, 0, 0), water]))).toEqual([]);
+    const errors = validateCourse(courseWith([{ ...box('a', 0, 0, 0), look: 'lava' }]));
+    expect(errors).toContain('Solid "a" has a look ("lava") but only hazards can');
   });
 
   it('rejects a spawn point that is not standing on a solid', () => {
@@ -155,6 +163,14 @@ describe('checkpoints', () => {
     // Next to it, out of the player's 0.7 m footprint, is fine.
     const aside: Solid = { ...crate, center: vec3(2, 1, 0) };
     expect(validateCourse(courseWith([pad, aside], vec3(0, 0.5, 0)))).toEqual([]);
+  });
+
+  it('course1 has both hazard looks, drawn as one mesh each', () => {
+    const hazards = course1.stages.flatMap((s) => s.solids).filter((s) => s.kind === 'hazard');
+    expect(new Set(hazards.map(solidSurface))).toEqual(new Set(['lava', 'water']));
+    const groups = new Set(course1.stages.flatMap((s) => s.solids).flatMap(meshGroups));
+    expect(groups.has('lava') && groups.has('water')).toBe(true);
+    expect(courseColorCount(course1)).toBe(groups.size);
   });
 
   it('course1 has a climbable wall and a narrow balance beam', () => {

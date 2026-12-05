@@ -80,6 +80,22 @@ export const course1: Course = {
         { id: 's3-start', kind: 'platform', center: vec3(0, 1, 48.5), size: vec3(6, 1, 3) },
         { id: 's3-mid', kind: 'platform', center: vec3(0, 1, 65), size: vec3(4, 1, 3) },
         { id: 's3-end', kind: 'checkpoint', center: vec3(0, 1, 79), size: vec3(6, 1, 6) },
+        // Water 3 m below the ferry and the vanishing platforms: missing a ride means a splash
+        // (as deadly as lava). Fills the gaps between the islands, z 50–63.5 and 66.5–76.
+        {
+          id: 's3-water1',
+          kind: 'hazard',
+          look: 'water',
+          center: vec3(0, -2, 56.75),
+          size: vec3(8, 1, 13.5),
+        },
+        {
+          id: 's3-water2',
+          kind: 'hazard',
+          look: 'water',
+          center: vec3(0, -2, 71.25),
+          size: vec3(8, 1, 9.5),
+        },
       ],
       movers: [
         {

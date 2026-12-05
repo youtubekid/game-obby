@@ -7,6 +7,7 @@ import {
   LAVA_GLOW,
   rampColor,
   seededRandom,
+  SURFACE_SPECS,
   tileableNoise,
   worldUvs,
 } from '../../src/game/surfaces/patterns';
@@ -72,11 +73,22 @@ describe('rampColor', () => {
 
 describe('generatePattern', () => {
   it('produces opaque RGBA pixels of the requested size, deterministically', () => {
-    for (const pattern of [LAVA_BASE, LAVA_GLOW]) {
+    const patterns = Object.values(SURFACE_SPECS).flatMap((spec) => [spec.base, spec.glow]);
+    expect(Object.keys(SURFACE_SPECS)).toEqual(['lava', 'water']);
+    expect(patterns).toContain(LAVA_GLOW);
+    for (const pattern of patterns) {
+      expect(pattern.size).toBeLessThanOrEqual(256);
       const pixels = generatePattern(pattern);
       expect(pixels).toHaveLength(pattern.size * pattern.size * 4);
       expect(generatePattern(pattern)).toEqual(pixels);
       for (let i = 3; i < pixels.length; i += 4) expect(pixels[i]).toBe(255);
+    }
+  });
+
+  it('water is blue: blue outweighs red in every pixel', () => {
+    const pixels = generatePattern(SURFACE_SPECS.water.base);
+    for (let i = 0; i < pixels.length; i += 4) {
+      expect(pixels[i + 2] ?? 0).toBeGreaterThan(pixels[i] ?? 0);
     }
   });
 

@@ -1,5 +1,13 @@
 // Course colours (pure data, no Babylon imports, so tests can compute what the builder makes).
-import { allSolids, vec3, type Course, type Solid, type SolidKind, type Vec3 } from './types';
+import {
+  allSolids,
+  vec3,
+  type Course,
+  type HazardLook,
+  type Solid,
+  type SolidKind,
+  type Vec3,
+} from './types';
 
 /** Default colour per solid kind (bright low-poly palette, see docs/game-design.md). */
 export const KIND_COLORS: Record<SolidKind, string> = {
@@ -50,11 +58,12 @@ export function solidPieces(solid: Solid): { center: Vec3; size: Vec3; color: st
 }
 
 /**
- * Animated surface a solid is drawn with instead of a flat colour (lava for hazards). A surface
- * look has its own palette (`patterns.ts`), so a hazard's `color` override is not drawn.
+ * Animated surface a solid is drawn with instead of a flat colour: hazards use their `look` (lava
+ * by default). A surface look has its own palette (`patterns.ts`), so a hazard's `color` override
+ * is not drawn.
  */
-export function solidSurface(solid: Solid): 'lava' | null {
-  return solid.kind === 'hazard' ? 'lava' : null;
+export function solidSurface(solid: Solid): HazardLook | null {
+  return solid.kind === 'hazard' ? (solid.look ?? 'lava') : null;
 }
 
 /**

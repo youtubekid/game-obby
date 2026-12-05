@@ -68,6 +68,9 @@ export function validateCourse(course: Course): string[] {
     if (solid.color !== undefined && !/^#[0-9a-f]{6}$/i.test(solid.color)) {
       errors.push(`Solid "${solid.id}" has an invalid colour "${solid.color}"`);
     }
+    if (solid.look !== undefined && solid.kind !== 'hazard') {
+      errors.push(`Solid "${solid.id}" has a look ("${solid.look}") but only hazards can`);
+    }
   }
 
   for (let i = 0; i < solids.length; i++) {

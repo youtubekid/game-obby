@@ -1,25 +1,21 @@
+import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture';
 import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
-import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 import type { Scene } from '@babylonjs/core/scene';
 import {
   faceShades,
   flowOffset,
   generatePattern,
-  LAVA_BASE,
-  LAVA_FLOW,
-  LAVA_GLOW,
-  LAVA_SIDE_SHADE,
-  LAVA_TILE_METERS,
+  SURFACE_SPECS,
   worldUvs,
   type PatternOptions,
+  type SurfaceLook,
 } from './patterns';
 
-/** Animated surface looks; each is one merged mesh with its own material. */
-export type SurfaceLook = 'lava';
+export type { SurfaceLook } from './patterns';
 
 export interface SurfaceMaterial {
   readonly material: StandardMaterial;
@@ -49,17 +45,18 @@ function patternTexture(scene: Scene, name: string, pattern: PatternOptions): Ra
 }
 
 /**
- * Lava: a scrolling molten base plus a finer glow layer moving the other way, added as emission so
- * the pool stays bright in shadow. Sides are darker (vertex shade) like a cooling crust.
+ * An animated surface look (`SURFACE_SPECS`): a scrolling base texture plus a glow layer moving
+ * the other way, added as emission (lava veins, water ripple highlights). Sides are darker
+ * through vertex shading. Generated in code: nothing is downloaded.
  */
-export function createLavaMaterial(scene: Scene): SurfaceMaterial {
-  const base = patternTexture(scene, 'lava-base', LAVA_BASE);
-  const glow = patternTexture(scene, 'lava-glow', LAVA_GLOW);
-  const material = new StandardMaterial('surface-lava-mat', scene);
+export function createSurfaceMaterial(scene: Scene, look: SurfaceLook): SurfaceMaterial {
+  const spec = SURFACE_SPECS[look];
+  const base = patternTexture(scene, `${look}-base`, spec.base);
+  const glow = patternTexture(scene, `${look}-glow`, spec.glow);
+  const material = new StandardMaterial(`surface-${look}-mat`, scene);
   material.diffuseTexture = base;
   material.emissiveTexture = glow;
-  // Some self-light on top of the sun, so the base colours read even in shade.
-  material.emissiveColor = new Color3(0.45, 0.4, 0.4);
+  material.emissiveColor = new Color3(...spec.emissive);
   material.specularColor = Color3.Black();
   const offset = { u: 0, v: 0 };
   return {
@@ -71,15 +68,15 @@ export function createLavaMaterial(scene: Scene): SurfaceMaterial {
       if (!positions || !normals) return;
       mesh.setVerticesData(
         VertexBuffer.UVKind,
-        worldUvs(positions, normals, LAVA_TILE_METERS),
+        worldUvs(positions, normals, spec.tileMeters),
         false,
         2,
       );
-      mesh.setVerticesData(VertexBuffer.ColorKind, faceShades(normals, LAVA_SIDE_SHADE), false, 4);
+      mesh.setVerticesData(VertexBuffer.ColorKind, faceShades(normals, spec.sideShade), false, 4);
     },
     update(timeMs) {
-      const b = flowOffset(LAVA_FLOW.base, timeMs);
-      const g = flowOffset(LAVA_FLOW.glow, timeMs);
+      const b = flowOffset(spec.flow.base, timeMs);
+      const g = flowOffset(spec.flow.glow, timeMs);
       base.uOffset = b.u;
       base.vOffset = b.v;
       glow.uOffset = g.u;

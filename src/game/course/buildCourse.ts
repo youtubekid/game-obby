@@ -4,8 +4,9 @@ import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { Scene } from '@babylonjs/core/scene';
+import { SURFACE_SPECS } from '../surfaces/patterns';
 import {
-  createLavaMaterial,
+  createSurfaceMaterial,
   type SurfaceLook,
   type SurfaceMaterial,
 } from '../surfaces/surfaceMaterials';
@@ -27,11 +28,7 @@ export interface BuiltCourse {
   dispose(): void;
 }
 
-const SURFACE_FACTORIES: Record<SurfaceLook, (scene: Scene) => SurfaceMaterial> = {
-  lava: createLavaMaterial,
-};
-
-const isSurfaceLook = (key: string): key is SurfaceLook => key in SURFACE_FACTORIES;
+const isSurfaceLook = (key: string): key is SurfaceLook => key in SURFACE_SPECS;
 
 /**
  * Builds the static meshes of a course. Solids are merged per colour (or per animated surface look,
@@ -71,7 +68,7 @@ export function buildCourse(scene: Scene, course: Course, shadows?: ShadowGenera
     merged.name = `course-${key}`;
 
     if (isSurfaceLook(key)) {
-      const surface = SURFACE_FACTORIES[key](scene);
+      const surface = createSurfaceMaterial(scene, key);
       surface.prepare(merged);
       merged.material = surface.material;
       surfaces.set(key, surface);

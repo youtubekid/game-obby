@@ -1,6 +1,6 @@
 import type { Game } from '../game/Game';
 import type { RendererKind } from '../engine/createEngine';
-import type { Vec3 } from '../game/course/types';
+import type { HazardLook, Vec3 } from '../game/course/types';
 import { NO_ACTIONS, type InputActions, type PartialActions } from '../input/actions';
 
 /**
@@ -98,7 +98,7 @@ export interface GameDebugApi {
    * Animated surface looks as last rendered (absent when the course has none): merged meshes
    * using the look and the base texture layer's UV offset, which follows simulation time.
    */
-  surfaces(): Partial<Record<'lava', { meshes: number; offset: { u: number; v: number } }>>;
+  surfaces(): Partial<Record<HazardLook, { meshes: number; offset: { u: number; v: number } }>>;
   /**
    * Rendering cost of the last frame: draw calls across all passes (shadow map included), meshes
    * in the camera view, meshes in the scene, the render size in device pixels and Babylon's

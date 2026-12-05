@@ -26,6 +26,32 @@ test.describe('surfaces', () => {
     expect(await lava(page)).toEqual(first);
   });
 
+  test('water is as deadly as lava', async ({ page }, testInfo) => {
+    await openGame(page, projectRenderer(testInfo), { freeze: 10, settleFrames: 2 });
+    // Both stage 3 pools merge into one water mesh.
+    expect(await page.evaluate(() => window.__GAME__?.surfaces().water?.meshes)).toBe(1);
+    // Drop onto stage 3's water under the ferry (top y −1.5).
+    await page.evaluate(() => window.__GAME__?.debug.teleport(2, -1, 56));
+    await advanceSteps(page, 20);
+    const run = await page.evaluate(() => window.__GAME__?.run());
+    expect(run?.deaths).toBe(1);
+    expect(run?.lastDeath).toBe('hazard');
+  });
+
+  test('stage 3 water close-up', async ({ page }, testInfo) => {
+    await openGame(page, projectRenderer(testInfo), { freeze: 10, settleFrames: 2 });
+    // Ride position on the ferry's start, looking down over the water.
+    await page.evaluate(() => {
+      window.__GAME__?.debug.teleport(0, 1.5, 48.5);
+      window.__GAME__?.input.set({ cameraOrbit: { x: 0, y: 80 } });
+    });
+    await advanceSteps(page, 30);
+    await page.evaluate(() => window.__GAME__?.input.clear());
+    await advanceSteps(page, 5);
+    expect(await page.evaluate(() => window.__GAME__?.run().deaths)).toBe(0);
+    await page.locator('#game-canvas').screenshot({ path: testInfo.outputPath('water.png') });
+  });
+
   test('stage 2 lava close-up', async ({ page }, testInfo) => {
     await openGame(page, projectRenderer(testInfo), { freeze: 10, settleFrames: 2 });
     // Stand on the stepping stone in the middle of the stage 2 pool, looking down on it.

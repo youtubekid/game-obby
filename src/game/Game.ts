@@ -41,6 +41,7 @@ import {
   topCentre,
   type Aabb,
   type Course,
+  type HazardLook,
   type Mover,
   type Spinner,
   type Vanisher,
@@ -431,7 +432,9 @@ export class Game {
   }
 
   /** Animated surface looks (lava, …) as last rendered: merged meshes and base-layer UV offset. */
-  get surfaceInfo(): Partial<Record<'lava', { meshes: number; offset: { u: number; v: number } }>> {
+  get surfaceInfo(): Partial<
+    Record<HazardLook, { meshes: number; offset: { u: number; v: number } }>
+  > {
     return this.builtCourse.surfaces();
   }
 

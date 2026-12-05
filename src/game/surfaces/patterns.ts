@@ -1,5 +1,6 @@
 // Procedural surface textures (lava, later water and clouds), generated in code per the GDD: no
 // image files to download. Pure (no Babylon, no DOM), so patterns are unit-testable in Node.
+import type { HazardLook } from '../course/types';
 
 /** A colour stop: at noise value `at` (0..1) the colour is `rgb` (0..255 per channel). */
 export interface ColorStop {
@@ -136,18 +137,80 @@ export const LAVA_GLOW: PatternOptions = {
   ],
 };
 
-/** Metres of world space one texture repeat covers on lava surfaces. */
-export const LAVA_TILE_METERS = 10;
+/**
+ * Water: deep blue troughs to bright teal crests. The glow layer adds pale ripple highlights; the
+ * two layers cross at an angle, which reads as small waves rather than a sliding picture.
+ */
+export const WATER_BASE: PatternOptions = {
+  size: 256,
+  seed: 113,
+  cells: 8,
+  octaves: 3,
+  palette: [
+    { at: 0.3, rgb: [10, 70, 150] },
+    { at: 0.5, rgb: [22, 120, 210] },
+    { at: 0.68, rgb: [40, 170, 225] },
+  ],
+};
 
-/** Brightness of the sides of a lava pool relative to its top (a cooler crust). */
-export const LAVA_SIDE_SHADE = 0.45;
+/** Ripple highlights on water: black except thin pale crests (added as emission). */
+export const WATER_GLOW: PatternOptions = {
+  size: 256,
+  seed: 211,
+  cells: 16,
+  octaves: 2,
+  palette: [
+    { at: 0.6, rgb: [0, 0, 0] },
+    { at: 0.7, rgb: [70, 110, 130] },
+    { at: 0.76, rgb: [170, 220, 240] },
+  ],
+};
 
-/** UV scroll of the two lava layers in texture repeats per second (base, glow). */
-export const LAVA_FLOW = {
-  // ≈ 0.16 m/s and 0.23 m/s at a 10 m tile: a slow ooze, the layers drifting apart.
-  base: { u: 0.014, v: 0.008 },
-  glow: { u: -0.02, v: 0.012 },
-} as const;
+/** UV scroll of a look's two layers, in texture repeats per second. */
+export interface SurfaceFlow {
+  readonly base: { readonly u: number; readonly v: number };
+  readonly glow: { readonly u: number; readonly v: number };
+}
+
+/** Everything that defines an animated surface look (no Babylon types, so it stays testable). */
+export interface SurfaceSpec {
+  readonly base: PatternOptions;
+  /** Added as emission: bright parts glow even in shade. */
+  readonly glow: PatternOptions;
+  /** Metres of world space one texture repeat covers. */
+  readonly tileMeters: number;
+  /** Brightness of the sides relative to the top. */
+  readonly sideShade: number;
+  /** Constant self-light (0..1 per channel) on top of the sun, so colours read in shade. */
+  readonly emissive: readonly [number, number, number];
+  readonly flow: SurfaceFlow;
+}
+
+export const SURFACE_SPECS = {
+  lava: {
+    base: LAVA_BASE,
+    glow: LAVA_GLOW,
+    tileMeters: 10,
+    // Sides like a cooling crust.
+    sideShade: 0.45,
+    emissive: [0.45, 0.4, 0.4],
+    // ≈ 0.16 m/s and 0.23 m/s at a 10 m tile: a slow ooze, the layers drifting apart.
+    flow: { base: { u: 0.014, v: 0.008 }, glow: { u: -0.02, v: 0.012 } },
+  },
+  water: {
+    base: WATER_BASE,
+    glow: WATER_GLOW,
+    tileMeters: 8,
+    sideShade: 0.6,
+    // Lit mostly by the sun: water is not a light source.
+    emissive: [0.15, 0.2, 0.25],
+    // Faster and crossing: ≈ 0.4 m/s and 0.5 m/s.
+    flow: { base: { u: 0.05, v: -0.02 }, glow: { u: -0.03, v: -0.055 } },
+  },
+} as const satisfies Record<HazardLook, SurfaceSpec>;
+
+/** Animated surface looks (each one merged mesh with its own material). */
+export type SurfaceLook = keyof typeof SURFACE_SPECS;
 
 /** UV offset of a scrolling layer at simulation time `timeMs`, wrapped to [0, 1) for precision. */
 export function flowOffset(

@@ -493,21 +493,29 @@ Worked top to bottom by `/next`. Status: `Ready` · `In progress` · `Blocked: <
 
 ### T-024 Water: a second deadly kill-floor look
 
-- Status: Ready
+- Status: Done (2026-12-05)
 - Milestone: M3
 - Labels: feature, art
 - Goal: stages can use water instead of lava; it is just as deadly (touch = respawn) but looks like rippling
   blue water, so stages get variety without new rules.
 - Acceptance criteria:
-  - [ ] Course data: hazard solids get an optional `look: 'lava' | 'water'` (default `lava`); collision, kill
+  - [x] Course data: hazard solids get an optional `look: 'lava' | 'water'` (default `lava`); collision, kill
         and validation/reachability treat both the same. Death cause stays `hazard`.
-  - [ ] Water material from the same pattern module (T-023): blue/teal palette, slight transparency or
+  - [x] Water material from the same pattern module (T-023): blue/teal palette, slight transparency or
         lighter top, ripples animated from simulation time.
-  - [ ] Course 1 uses water in at least one place (e.g. under stage 3's vanishing platforms) with the stage
+  - [x] Course 1 uses water in at least one place (e.g. under stage 3's vanishing platforms) with the stage
         still passing the reachability check. Note: changing the layout resets saved bests (`courseKey`).
-  - [ ] `surfaces()` reports the water look too.
+  - [x] `surfaces()` reports the water look too.
 - Verification: unit tests for validation with both looks; e2e: teleport onto water → `deaths` increments and
   `lastDeath === 'hazard'`; visual baseline of the water stage reviewed.
+- Result: `HazardLook` on `Solid.look` (validated: hazards only). Looks are data: `SURFACE_SPECS` in
+  `patterns.ts` (typed against `HazardLook`, so a new look can't lack a spec) drives one generic
+  `createSurfaceMaterial`. Water: deep blue to teal base, pale ripple crests crossing it, ≈ 0.4–0.5 m/s, lighter
+  top (sides at 60 %), little self-light. Course 1 stage 3: two pools 3 m below the ferry and vanishers
+  (missing a ride is a splash); saved bests reset with the layout. Costs 1 merged mesh (+1 draw call, + its
+  shadow pass) and two 256² textures generated at load; initial JS 362.8 kB (+0.2 kB). 3 unit + 2 e2e
+  (splash death with `lastDeath` `hazard`; stage 3 close-up). The desktop baselines don't show stage 3, so
+  they didn't change; the close-up (`test-results/…/water.png`) was reviewed on WebGPU and WebGL2 instead.
 
 ### T-001 Sky backdrop, drifting cloud sea and lighting for the sky-island look
 
