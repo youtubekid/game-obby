@@ -431,20 +431,49 @@ Worked top to bottom by `/next`. Status: `Ready` · `In progress` · `Blocked: <
 
 ### T-018 Mobile performance pass
 
-- Status: Ready
+- Status: Blocked: manual fps check on a phone by the user (`?stats=1`, row in `docs/qa/playtest-m2.md`)
 - Milestone: M2
 - Labels: tech
 - Goal: the full course runs at ≥ 30 fps (aim 60) on a mid-range phone.
 - Acceptance criteria:
-  - [ ] Hardware scaling capped for high-DPR screens; static course merged/instanced; draw calls and
+  - [x] Hardware scaling capped for high-DPR screens; static course merged/instanced; draw calls and
         active meshes exposed via the debug API (`stats()`).
-  - [ ] Budgets for draw calls and download size written into `docs/qa/test-plan.md`.
+  - [x] Budgets for draw calls and download size written into `docs/qa/test-plan.md`.
 - Verification: e2e asserts `stats().drawCalls` under the budget; manual fps check on a real phone recorded in
   `docs/qa/`.
+- Result (2026-12-05, both ACs done; the goal itself is unverified until the phone check): pure
+  `hardwareScalingFor()` caps the render ratio at 2× (`src/engine/renderScale.ts`); `keepRenderScale` applies
+  it at start and re-checks before every frame (zoom or a move to another screen changes the ratio, not
+  always with a `resize` event). Engines are created with `adaptToDeviceRatio: false`, since Babylon's own
+  adaptation rescales again on ratio changes and undid the cap (found in review). The static course was already merged per colour (T-004). `stats()` returns draw
+  calls (all passes, via `SceneInstrumentation`), active/total meshes, render size and hardware scaling.
+  Budgets: ≤ 60 draw calls (course 1 measures ≤ 38 zoomed out at every checkpoint, 26 meshes), ≤ 600 kB gzip
+  before first frame. `?stats=1` shows fps, draw calls and render size in the build label for checks on a
+  phone (`src/debug/statsOverlay.ts`). 4 unit + 3 e2e tests per desktop renderer (draw calls across the
+  course; a 3× screen renders at 2×, then follows a runtime change to 1.5× and back via CDP; 1× renders at 1×). Initial
+  JS 360.6 kB. **Manual fps check on a real phone not done** (no device in this session): added to the
+  T-017 playtest checklist. Shadow frustum fit and per-step allocations split out as T-022.
 - Notes: the directional shadow map stretches over the whole course, so the player's shadow gets blurrier
   as the course grows (visible since T-013); fit the shadow frustum around the player/camera (or use
   cascades) within the 1024 map budget. Per-step allocations in `Game.update` (dynamic solids array) are
   small but worth pooling if profiling shows GC pauses.
+
+### T-022 Sharp player shadow on a long course
+
+- Status: Ready
+- Milestone: M3
+- Labels: tech, art
+- Goal: the directional shadow map stretches over the whole course, so the player's shadow gets blurrier as the
+  course grows (visible since T-013); it should stay crisp anywhere on the course.
+- Acceptance criteria:
+  - [ ] The shadow frustum is fitted around the player/camera (fixed ortho size following the player, snapped
+        to shadow texels so it doesn't shimmer while moving), or cascades, within the 1024 map budget
+        (ADR 0006).
+  - [ ] Every caster in view still casts; no shadow acne regression (T-020).
+  - [ ] Draw calls stay within the T-018 budget (`perf.spec.ts`).
+- Verification: visual baselines at a far checkpoint reviewed at full size; perf e2e.
+- Notes: from T-018. Per-step allocations in `Game.update` (dynamic solids array) are small; pool them only
+  if profiling on a phone shows GC pauses.
 
 ### T-001 Sky backdrop and final lighting for the sky-island look
 

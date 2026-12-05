@@ -14,7 +14,7 @@ isn't done into tasks in `backlog.md`.
 
 Exit criteria for each milestone are refined in `game-design.md` and `backlog.md` as the design settles.
 
-## Current status (2026-11-21)
+## Current status (2026-12-05)
 
 - M0 done (commit 083c5a7): foundation, CI/CD config, agent loop.
 - M1 design interview done: `game-design.md` has no blocking `TBD` for M2 (third-person camera, one ~5-stage
@@ -37,6 +37,10 @@ Exit criteria for each milestone are refined in `game-design.md` and `backlog.md
   T-016 done (best times and resume saved per course layout; continue prompt).
   T-017 built (five-stage course 1 with a gauntlet finale, reachability check) but **blocked on a manual
   playtest by the user** (`docs/qa/playtest-m2.md`: desktop, phone, gamepad; course length).
-  **Next step: `/next` → T-018 (mobile performance pass); then the user's playtest closes T-017.**
+  T-018 built (render ratio capped at 2×, `stats()` with draw calls, budgets in the test plan, `?stats=1`
+  fps label) but **blocked on the user's fps check on a real phone** (same playtest).
+  **Next step: the user's playtest (`docs/qa/playtest-m2.md`) closes T-017 and T-018 and with them M2.**
+  No M2 task is Ready; `/next` would move on to M3 tasks (T-022 sharp shadows, T-001 sky), but M3 should be
+  planned with `/plan` first.
 - Not yet done: GitHub remote + Cloudflare secrets, production `GAME_BASE_PATH` and `routes` in `wrangler.toml`,
   Linux visual baselines (CI skips visual tests until they are committed).

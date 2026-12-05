@@ -8,6 +8,7 @@ import { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator'
 import '@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent';
 import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { SceneInstrumentation } from '@babylonjs/core/Instrumentation/sceneInstrumentation';
 import { Scene } from '@babylonjs/core/scene';
 import type { LaunchOptions } from '../core/options';
 import { InputRouter, type InputActions, type PartialActions } from '../input/actions';
@@ -172,6 +173,11 @@ export class Game {
   private stepLimit: number;
   private steps = 0;
   private renderedFrames = 0;
+  /** Counts draw calls per frame (shadow map + main pass) for `stats()`. */
+  private readonly instrumentation: SceneInstrumentation;
+  /** Draw calls and active meshes of the last completed frame. */
+  private lastDrawCalls = 0;
+  private lastActiveMeshes = 0;
 
   constructor(
     private readonly engine: AbstractEngine,
@@ -312,6 +318,35 @@ export class Game {
       for (let i = 0; i < steps; i++) this.update(FIXED_STEP_MS);
       this.syncView(this.stepper.alpha);
     });
+
+    // The counter restarts at the start of each frame, so read it once the frame is drawn.
+    this.instrumentation = new SceneInstrumentation(this.scene);
+    this.scene.onAfterRenderObservable.add(() => {
+      this.lastDrawCalls = this.instrumentation.drawCallsCounter.current;
+      this.lastActiveMeshes = this.scene.getActiveMeshes().length;
+    });
+  }
+
+  /**
+   * Rendering cost of the last frame: draw calls (all passes, incl. the shadow map), meshes in
+   * the camera view, meshes in the scene, and the render resolution with its hardware scaling.
+   */
+  get renderStats(): {
+    drawCalls: number;
+    activeMeshes: number;
+    totalMeshes: number;
+    renderWidth: number;
+    renderHeight: number;
+    hardwareScaling: number;
+  } {
+    return {
+      drawCalls: this.lastDrawCalls,
+      activeMeshes: this.lastActiveMeshes,
+      totalMeshes: this.scene.meshes.length,
+      renderWidth: this.engine.getRenderWidth(),
+      renderHeight: this.engine.getRenderHeight(),
+      hardwareScaling: this.engine.getHardwareScalingLevel(),
+    };
   }
 
   /** Camera orbit and zoom after the latest step; `distance` is the wanted (zoom) distance. */
@@ -709,6 +744,7 @@ export class Game {
 
   dispose(): void {
     this.engine.stopRenderLoop();
+    this.instrumentation.dispose();
     this.input.dispose();
     this.avatar.dispose();
     this.builtObstacles.dispose();

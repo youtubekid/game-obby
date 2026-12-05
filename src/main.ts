@@ -2,7 +2,8 @@ import './styles.css';
 import { buildInfo, formatBuildInfo } from './core/buildInfo';
 import { parseLaunchOptions } from './core/options';
 import { attachGame, installDebugApi } from './debug/debugApi';
-import { createEngine } from './engine/createEngine';
+import { showStatsOverlay } from './debug/statsOverlay';
+import { createEngine, keepRenderScale } from './engine/createEngine';
 import { Game } from './game/Game';
 
 async function bootstrap(): Promise<void> {
@@ -14,13 +15,16 @@ async function bootstrap(): Promise<void> {
 
   try {
     const { engine, renderer } = await createEngine(canvas, options.renderer);
+    keepRenderScale(engine);
     const game = new Game(engine, options);
     window.addEventListener('resize', () => {
       engine.resize();
     });
-    if (hud) hud.textContent = `${formatBuildInfo(buildInfo)} · ${renderer}`;
+    const label = `${formatBuildInfo(buildInfo)} · ${renderer}`;
+    if (hud) hud.textContent = label;
     attachGame(debugApi, game, renderer);
     game.start();
+    if (options.stats && hud) showStatsOverlay(hud, label, game, engine);
 
     if (import.meta.env.DEV && options.debug) {
       // Dev-only: the inspector is large and would distort production chunking.

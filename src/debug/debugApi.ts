@@ -94,6 +94,19 @@ export interface GameDebugApi {
    * its mesh's rendered `rotation.y` (equal in test mode, where frames render the latest step).
    */
   obstacles(): { spinners: { id: string; angle: number; meshAngle: number }[] };
+  /**
+   * Rendering cost of the last frame: draw calls across all passes (shadow map included), meshes
+   * in the camera view, meshes in the scene, the render size in device pixels and Babylon's
+   * hardware scaling level (1 / rendered pixels per CSS pixel; capped for high-DPR screens).
+   */
+  stats(): {
+    drawCalls: number;
+    activeMeshes: number;
+    totalMeshes: number;
+    renderWidth: number;
+    renderHeight: number;
+    hardwareScaling: number;
+  };
   debug: {
     /** Test mode only: moves the player's feet to (x, y, z), at rest; the camera follows at once. */
     teleport(x: number, y: number, z: number): void;
@@ -167,6 +180,14 @@ export function installDebugApi(version: string): GameDebugApi {
     save: () => ({ bestTotalMs: null, bestStageMs: [], progress: null }),
     obstacles: () => ({ spinners: [] }),
     platforms: () => ({ movers: [], vanishers: [] }),
+    stats: () => ({
+      drawCalls: 0,
+      activeMeshes: 0,
+      totalMeshes: 0,
+      renderWidth: 0,
+      renderHeight: 0,
+      hardwareScaling: 1,
+    }),
     debug: { teleport: () => undefined },
     touch: () => ({ visible: false }),
     advance: () => 0,
@@ -192,6 +213,7 @@ export function attachGame(api: GameDebugApi, game: Game, renderer: RendererKind
   api.save = () => game.saveInfo;
   api.obstacles = () => game.obstacleInfo;
   api.platforms = () => game.platformInfo;
+  api.stats = () => game.renderStats;
   api.debug = {
     teleport: (x, y, z) => {
       game.teleport({ x, y, z });

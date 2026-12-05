@@ -14,6 +14,8 @@ export interface LaunchOptions {
    * enable the touch source, so e2e tests can drive real touch events.
    */
   touch: boolean;
+  /** Shows fps, draw calls and render size in the build label (`?stats=1`), e.g. on a phone. */
+  stats: boolean;
 }
 
 /** Parses launch options from a URL query string, e.g. `?renderer=webgl2&test=1`. */
@@ -26,6 +28,7 @@ export function parseLaunchOptions(search: string): LaunchOptions {
     debug: isTruthy(params.get('debug')),
     freezeAtStep: parsePositiveInt(params.get('freeze'), 60),
     touch: isTruthy(params.get('touch')),
+    stats: isTruthy(params.get('stats')),
   };
 }
 

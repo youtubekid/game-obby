@@ -44,8 +44,18 @@ leaving stale baselines behind. Always review the images, and restore those with
 - Initial JS (entry chunk + its static imports, gzip): ≤ 450 kB (currently ~360 kB since T-003). Enforced by the
   `entry-bundle-budget` plugin in `vite.config.ts`: every build (`check`, CI, deploy) fails over budget.
   `BUNDLE_BUDGET_KB` can only lower the budget; `BUNDLE_BUDGET_KB=100 npm run build` shows the failure.
-- Total download before first frame: TBD once assets exist.
-- Frame rate: ≥ 60 fps on the target device class (see GDD), measured with `window.__GAME__.fps()`.
+- Total download before first frame: ≤ 600 kB gzip (initial JS + HTML/CSS; there are no other assets yet).
+  The initial JS share is enforced by the build (above); M3 assets (textures, audio) must fit the rest or
+  load after the first frame.
+- Draw calls per frame (all passes: shadow map + main): ≤ 60. Course 1 measures ≤ 38 with the camera zoomed
+  out at every checkpoint (26 meshes: static course merged into one mesh per colour, one mesh per moving
+  obstacle, 8 for the player figure). Enforced by `tests/e2e/perf.spec.ts` through
+  `window.__GAME__.stats()`; an unmerged course would add ~100.
+- Render resolution: device pixel ratio capped at 2 (`MAX_RENDER_RATIO` in `src/engine/renderScale.ts`), so
+  a 3× phone renders 4× the CSS pixels instead of 9×. Checked by `perf.spec.ts` on a 3× screen.
+- Frame rate: ≥ 30 fps on a mid-range phone (aim 60), ≥ 60 fps on desktop. Measured by hand: open the game
+  with `?stats=1` to show fps, draw calls and render size in the bottom-right label (or call
+  `window.__GAME__.fps()`). Results go in the playtest notes (`docs/qa/playtest-m2.md`).
 
 ## Manual / exploratory checklist (per milestone)
 

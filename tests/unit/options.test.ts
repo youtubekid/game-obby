@@ -9,16 +9,20 @@ describe('parseLaunchOptions', () => {
       debug: false,
       freezeAtStep: 60,
       touch: false,
+      stats: false,
     });
   });
 
-  it('reads renderer, test, debug, freeze and touch flags', () => {
-    expect(parseLaunchOptions('?renderer=webgl2&test=1&debug=true&freeze=10&touch=1')).toEqual({
+  it('reads renderer, test, debug, freeze, touch and stats flags', () => {
+    expect(
+      parseLaunchOptions('?renderer=webgl2&test=1&debug=true&freeze=10&touch=1&stats=1'),
+    ).toEqual({
       renderer: 'webgl2',
       test: true,
       debug: true,
       freezeAtStep: 10,
       touch: true,
+      stats: true,
     });
   });
 

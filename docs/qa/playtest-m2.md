@@ -26,7 +26,7 @@ Run `npm run dev` (desktop) or open the dev server's network URL on the phone.
 | Gamepad: stick directions, orbit speed, dead zone feel (T-009)                            | n/a     |         | n/a   |
 | Touch: joystick, jump button size, orbit/pinch, multi-touch (T-008)                       | n/a     | n/a     |       |
 | Results screen, play again; reload mid-run → "Continue your run?" works (T-015, T-016)    |         |         |       |
-| Frame rate feels smooth (exact numbers come with T-018)                                   |         |         |       |
+| Frame rate: open with `?stats=1`, note fps at the start and in stage 5 (≥ 30, aim 60)     |         |         |       |
 
 ## Notes
 
