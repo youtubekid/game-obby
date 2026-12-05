@@ -95,6 +95,11 @@ export interface GameDebugApi {
    */
   obstacles(): { spinners: { id: string; angle: number; meshAngle: number }[] };
   /**
+   * Animated surface looks as last rendered (absent when the course has none): merged meshes
+   * using the look and the base texture layer's UV offset, which follows simulation time.
+   */
+  surfaces(): Partial<Record<'lava', { meshes: number; offset: { u: number; v: number } }>>;
+  /**
    * Rendering cost of the last frame: draw calls across all passes (shadow map included), meshes
    * in the camera view, meshes in the scene, the render size in device pixels and Babylon's
    * hardware scaling level (1 / rendered pixels per CSS pixel; capped for high-DPR screens).
@@ -180,6 +185,7 @@ export function installDebugApi(version: string): GameDebugApi {
     save: () => ({ bestTotalMs: null, bestStageMs: [], progress: null }),
     obstacles: () => ({ spinners: [] }),
     platforms: () => ({ movers: [], vanishers: [] }),
+    surfaces: () => ({}),
     stats: () => ({
       drawCalls: 0,
       activeMeshes: 0,
@@ -214,6 +220,7 @@ export function attachGame(api: GameDebugApi, game: Game, renderer: RendererKind
   api.obstacles = () => game.obstacleInfo;
   api.platforms = () => game.platformInfo;
   api.stats = () => game.renderStats;
+  api.surfaces = () => game.surfaceInfo;
   api.debug = {
     teleport: (x, y, z) => {
       game.teleport({ x, y, z });

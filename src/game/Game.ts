@@ -430,6 +430,11 @@ export class Game {
     };
   }
 
+  /** Animated surface looks (lava, …) as last rendered: merged meshes and base-layer UV offset. */
+  get surfaceInfo(): Partial<Record<'lava', { meshes: number; offset: { u: number; v: number } }>> {
+    return this.builtCourse.surfaces();
+  }
+
   /** Advances the simulation by one fixed step. Depends only on accumulated time (deterministic). */
   update(deltaMs: number): void {
     this.steps++;
@@ -704,8 +709,10 @@ export class Game {
   /** Places the avatar, obstacles and camera between the previous and current step (alpha 0..1). */
   private syncView(alpha: number): void {
     this.hud.update(elapsedMs(this.run, this.simTimeMs), this.run.deaths);
-    // Obstacles render at the same in-between time as the player.
-    this.builtObstacles.update(Math.max(0, this.steps - 1 + alpha) * FIXED_STEP_MS);
+    // Obstacles and surface animation render at the same in-between time as the player.
+    const renderTimeMs = Math.max(0, this.steps - 1 + alpha) * FIXED_STEP_MS;
+    this.builtObstacles.update(renderTimeMs);
+    this.builtCourse.update(renderTimeMs);
     const p = lerpVec3(this.previousPlayer.position, this.player.position, alpha);
     // Pose and facing change smoothly per step already; only the position is interpolated.
     this.avatar.place(p, this.animation.facing);

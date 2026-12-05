@@ -40,7 +40,8 @@ Exit criteria for each milestone are refined in `game-design.md` and `backlog.md
   T-018 built (render ratio capped at 2×, `stats()` with draw calls, budgets in the test plan, `?stats=1`
   fps label) but **blocked on the user's fps check on a real phone** (same playtest).
   **Next step: the user's playtest (`docs/qa/playtest-m2.md`) closes T-017 and T-018 and with them M2.**
-  No M2 task is Ready; `/next` would move on to M3 tasks (T-022 sharp shadows, T-001 sky), but M3 should be
-  planned with `/plan` first.
+  M3 started at the user's request with code-generated, animated surfaces: T-023 done (flowing lava).
+  **Next: `/next` → T-024 (water as a second deadly look), then T-001 (sky and drifting cloud sea), T-022.**
+  The rest of M3 still needs `/plan`.
 - Not yet done: GitHub remote + Cloudflare secrets, production `GAME_BASE_PATH` and `routes` in `wrangler.toml`,
   Linux visual baselines (CI skips visual tests until they are committed).

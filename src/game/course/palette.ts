@@ -49,7 +49,24 @@ export function solidPieces(solid: Solid): { center: Vec3; size: Vec3; color: st
   }));
 }
 
-/** Number of distinct drawn colours, i.e. merged static course meshes (one per colour). */
+/**
+ * Animated surface a solid is drawn with instead of a flat colour (lava for hazards). A surface
+ * look has its own palette (`patterns.ts`), so a hazard's `color` override is not drawn.
+ */
+export function solidSurface(solid: Solid): 'lava' | null {
+  return solid.kind === 'hazard' ? 'lava' : null;
+}
+
+/**
+ * The merged mesh a solid's pieces go into: one per animated surface look, else one per colour.
+ * Surface keys can't clash with colours (`#rrggbb`).
+ */
+export function meshGroups(solid: Solid): string[] {
+  const surface = solidSurface(solid);
+  return solidPieces(solid).map((p) => surface ?? p.color);
+}
+
+/** Number of merged static course meshes (one per colour or surface look). */
 export function courseColorCount(course: Course): number {
-  return new Set(allSolids(course).flatMap((s) => solidPieces(s).map((p) => p.color))).size;
+  return new Set(allSolids(course).flatMap(meshGroups)).size;
 }

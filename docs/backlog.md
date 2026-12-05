@@ -460,27 +460,36 @@ Worked top to bottom by `/next`. Status: `Ready` · `In progress` · `Blocked: <
 
 ### T-023 Animated lava surface generated in code
 
-- Status: Ready
+- Status: Done (2026-12-05)
 - Milestone: M3
 - Labels: art, feature
 - Goal: lava pools read as molten and dangerous at a glance: a glowing, slowly flowing surface with a darker
   crust on the sides, instead of a flat orange box.
 - Acceptance criteria:
-  - [ ] Pure pattern module (no Babylon imports, e.g. `src/game/surfaces/patterns.ts`): seeded, tileable
+  - [x] Pure pattern module (no Babylon imports, e.g. `src/game/surfaces/patterns.ts`): seeded, tileable
         noise/cell pattern → RGBA pixels for a given size and palette; unit-tested for determinism,
         tileability (left/right and top/bottom edges match) and value range.
-  - [ ] Lava material: the pattern uploaded once as a small texture (≤ 256², `RawTexture` or
+  - [x] Lava material: the pattern uploaded once as a small texture (≤ 256², `RawTexture` or
         `DynamicTexture`), emissive glow so it stays bright in shade, UVs projected in world space
         (texel size independent of box size, no stretching on long pools); sides darker than the top.
-  - [ ] Flow animated by scrolling/rotating UV offsets from **simulation time**, so `?test=1&freeze=N`
+  - [x] Flow animated by scrolling/rotating UV offsets from **simulation time**, so `?test=1&freeze=N`
         screenshots stay deterministic; works on WebGPU and WebGL2.
-  - [ ] Hazard solids stay merged (one mesh per look); draw calls within the T-018 budget; texture and
+  - [x] Hazard solids stay merged (one mesh per look); draw calls within the T-018 budget; texture and
         material disposed with the course.
-  - [ ] Debug API: `surfaces()` → per look (`lava`, …) the mesh count and current UV offset.
+  - [x] Debug API: `surfaces()` → per look (`lava`, …) the mesh count and current UV offset.
 - Verification: unit tests for the pattern; e2e: `surfaces().lava.offset` changes between two step counts and
   is equal for equal steps; perf e2e; stage 2 screenshot and visual baselines reviewed.
 - Notes: generated in code per the GDD (no image files). The palette's hazard colour stays the base so the
   colour code (hazards red/orange) holds.
+- Result: pure `surfaces/patterns.ts` (seeded mulberry32, tileable fBm value noise, colour ramp, world-space
+  UV projection along the dominant normal, face shades, flow offsets) and `surfaceMaterials.ts`: two 256²
+  `RawTexture`s (molten base + glow veins as emission) repeating every 10 m, scrolling in different
+  directions at ≈ 0.16 and 0.23 m/s from render-interpolated simulation time; sides at 45 % brightness. Hazards
+  merge into one `lava` mesh (a hazard's `color` override is no longer drawn; T-024 adds looks), so mesh and
+  draw-call counts are unchanged. Debug `surfaces()`. 11 unit tests (incl. a ±z projection bug they caught),
+  2 e2e (offset follows steps and repeats on reload; stage 2 close-up kept in `test-results/` for review).
+  Close-ups on WebGPU and WebGL2 and both baselines reviewed (only the distant pool changed). Initial JS
+  362.6 kB (+2 kB).
 
 ### T-024 Water: a second deadly kill-floor look
 

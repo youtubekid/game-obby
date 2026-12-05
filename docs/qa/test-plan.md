@@ -48,7 +48,7 @@ leaving stale baselines behind. Always review the images, and restore those with
   The initial JS share is enforced by the build (above); M3 assets (textures, audio) must fit the rest or
   load after the first frame.
 - Draw calls per frame (all passes: shadow map + main): ≤ 60. Course 1 measures ≤ 38 with the camera zoomed
-  out at every checkpoint (26 meshes: static course merged into one mesh per colour, one mesh per moving
+  out at every checkpoint (26 meshes: static course merged into one mesh per colour or surface look such as lava, one mesh per moving
   obstacle, 8 for the player figure). Enforced by `tests/e2e/perf.spec.ts` through
   `window.__GAME__.stats()`; an unmerged course would add ~100.
 - Render resolution: device pixel ratio capped at 2 (`MAX_RENDER_RATIO` in `src/engine/renderScale.ts`), so

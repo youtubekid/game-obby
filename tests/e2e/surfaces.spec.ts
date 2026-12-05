@@ -1,0 +1,48 @@
+import { expect, test, type Page } from '@playwright/test';
+import { advanceSteps, hasWebGpuAdapter, openGame, projectRenderer } from './helpers';
+
+const lava = (page: Page) => page.evaluate(() => window.__GAME__?.surfaces().lava);
+
+test.describe('surfaces', () => {
+  test.beforeEach(async ({ page }, testInfo) => {
+    if (projectRenderer(testInfo) === 'webgpu') {
+      test.skip(!(await hasWebGpuAdapter(page)), 'No WebGPU adapter available in this browser');
+    }
+  });
+
+  test('lava flows with simulation time, identically for equal step counts', async ({
+    page,
+  }, testInfo) => {
+    const renderer = projectRenderer(testInfo);
+    await openGame(page, renderer, { freeze: 30, settleFrames: 2 });
+    const first = await lava(page);
+    expect(first?.meshes).toBe(1);
+    await advanceSteps(page, 60);
+    const later = await lava(page);
+    expect(later?.offset).not.toEqual(first?.offset);
+
+    // A fresh load frozen at the same step renders the same offset (deterministic screenshots).
+    await openGame(page, renderer, { freeze: 30, settleFrames: 2 });
+    expect(await lava(page)).toEqual(first);
+  });
+
+  test('stage 2 lava close-up', async ({ page }, testInfo) => {
+    await openGame(page, projectRenderer(testInfo), { freeze: 10, settleFrames: 2 });
+    // Stand on the stepping stone in the middle of the stage 2 pool, looking down on it.
+    await page.evaluate(() => {
+      window.__GAME__?.debug.teleport(0, 2, 28);
+      window.__GAME__?.input.set({ cameraOrbit: { x: 0, y: 60 } });
+    });
+    await advanceSteps(page, 30);
+    await page.evaluate(() => window.__GAME__?.input.clear());
+    await advanceSteps(page, 5);
+    // The stone is safe; the lava around it is drawn as the lava surface.
+    expect(await page.evaluate(() => window.__GAME__?.run().deaths)).toBe(0);
+    expect((await lava(page))?.meshes).toBe(1);
+    // Kept on disk for review (test-results/…/lava.png); the visual baselines guard regressions.
+    const shot = await page
+      .locator('#game-canvas')
+      .screenshot({ path: testInfo.outputPath('lava.png') });
+    await testInfo.attach('lava.png', { body: shot, contentType: 'image/png' });
+  });
+});
