@@ -41,7 +41,8 @@ Exit criteria for each milestone are refined in `game-design.md` and `backlog.md
   fps label) but **blocked on the user's fps check on a real phone** (same playtest).
   **Next step: the user's playtest (`docs/qa/playtest-m2.md`) closes T-017 and T-018 and with them M2.**
   M3 started at the user's request with code-generated, animated surfaces: T-023 done (flowing lava),
-  T-024 done (deadly water, stage 3). **Next: `/next` → T-001 (sky and drifting cloud sea), then T-022.**
-  The rest of M3 still needs `/plan`.
+  T-024 done (deadly water, stage 3), T-001 done (gradient sky, drifting cloud sea, fog, retuned
+  lighting with the sun behind the start). **Next: `/next` → T-022 (sharp player shadow); the rest of M3
+  needs `/plan`.**
 - Not yet done: GitHub remote + Cloudflare secrets, production `GAME_BASE_PATH` and `routes` in `wrangler.toml`,
   Linux visual baselines (CI skips visual tests until they are committed).

@@ -47,9 +47,10 @@ leaving stale baselines behind. Always review the images, and restore those with
 - Total download before first frame: ≤ 600 kB gzip (initial JS + HTML/CSS; there are no other assets yet).
   The initial JS share is enforced by the build (above); M3 assets (textures, audio) must fit the rest or
   load after the first frame.
-- Draw calls per frame (all passes: shadow map + main): ≤ 60. Course 1 measures ≤ 38 with the camera zoomed
-  out at every checkpoint (26 meshes: static course merged into one mesh per colour or surface look such as lava, one mesh per moving
-  obstacle, 8 for the player figure). Enforced by `tests/e2e/perf.spec.ts` through
+- Draw calls per frame (all passes: shadow map + main): ≤ 60. Course 1 measures ≤ 42 with the camera zoomed
+  out at every checkpoint (29 meshes: static course merged into one mesh per colour or surface look such as
+  lava and water, one mesh per moving obstacle, 8 for the player figure, the sky dome and the cloud sea;
+  measured 2026-12-06 after T-001). Enforced by `tests/e2e/perf.spec.ts` through
   `window.__GAME__.stats()`; an unmerged course would add ~100.
 - Render resolution: device pixel ratio capped at 2 (`MAX_RENDER_RATIO` in `src/engine/renderScale.ts`), so
   a 3× phone renders 4× the CSS pixels instead of 9×. Checked by `perf.spec.ts` on a 3× screen.

@@ -6,7 +6,7 @@ import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
 import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
 import { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator';
 import '@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent';
-import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
+import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { SceneInstrumentation } from '@babylonjs/core/Instrumentation/sceneInstrumentation';
 import { Scene } from '@babylonjs/core/scene';
@@ -29,6 +29,8 @@ import {
   type CameraState,
 } from './camera/followCamera';
 import { buildCourse, type BuiltCourse } from './course/buildCourse';
+import { createSkyBackdrop, type SkyBackdrop } from './environment/skyBackdrop';
+import type { SurfaceLook } from './surfaces/patterns';
 import { course1 } from './course/course1';
 import {
   allMovers,
@@ -41,7 +43,6 @@ import {
   topCentre,
   type Aabb,
   type Course,
-  type HazardLook,
   type Mover,
   type Spinner,
   type Vanisher,
@@ -117,9 +118,6 @@ const PROGRESS_SAVE_STEPS = 300;
 /** The results screen ignores jump presses this soon after the finish, so a held jump can't skip it. */
 const RESULTS_INPUT_DELAY_MS = 800;
 
-/** Sky-blue background of the sky-island setting (see docs/game-design.md). */
-const SKY_COLOR = new Color4(0.55, 0.78, 0.97, 1);
-
 /**
  * Sky scene with the course built from data, a placeholder box player driven by the kinematic
  * controller and a third-person follow camera (orbit/zoom from input actions).
@@ -129,6 +127,7 @@ export class Game {
   readonly course: Course = course1;
   readonly input = new InputRouter();
   private readonly builtCourse: BuiltCourse;
+  private readonly sky: SkyBackdrop;
   /** Static collision boxes, flagged where climbable. */
   private readonly solids: readonly CollisionBox[];
   private readonly avatar: Avatar;
@@ -186,8 +185,11 @@ export class Game {
   ) {
     this.stepLimit = options.freezeAtStep;
     this.scene = new Scene(engine);
-    this.scene.clearColor = SKY_COLOR;
-    this.scene.ambientColor = new Color3(0.35, 0.4, 0.5);
+    // Low on purpose: with the hemispheric fill and the sun, lit tops of saturated colours would
+    // otherwise clip to full brightness (seen in T-020); the sum on a top face is about 1.
+    this.scene.ambientColor = new Color3(0.2, 0.22, 0.28);
+    // Gradient sky, drifting cloud sea and horizon fog (also sets the clear colour).
+    this.sky = createSkyBackdrop(this.scene, this.course);
 
     // Placed every frame from the pure follow-camera state; it has no input of its own.
     this.camera = new TargetCamera('camera', Vector3.Zero(), this.scene);
@@ -195,20 +197,23 @@ export class Game {
     this.camera.maxZ = 500;
 
     const ambient = new HemisphericLight('ambient', new Vector3(0, 1, 0), this.scene);
-    ambient.intensity = 0.7;
+    ambient.intensity = 0.45;
     ambient.groundColor = new Color3(0.45, 0.55, 0.7);
 
-    const sun = new DirectionalLight('sun', new Vector3(-1, -2.5, -1.2), this.scene);
-    sun.position = new Vector3(10, 25, 12);
-    sun.intensity = 0.9;
+    // From behind the start, over the player's shoulder: the course runs along +z and the camera
+    // mostly looks that way, so the faces in view are lit and shadows fall ahead (helps judge jumps).
+    const sun = new DirectionalLight('sun', new Vector3(-1, -2.5, 1.2), this.scene);
+    sun.position = new Vector3(10, 25, -12);
+    sun.intensity = 0.65;
 
     // Small shadow map on purpose: mobile is a first-class target (ADR 0006).
     const shadows = new ShadowGenerator(1024, sun);
     shadows.usePercentageCloserFiltering = true;
     // Platforms cast and receive, so they shadow themselves: without bias, lit tops show banding
     // (shadow acne, T-020). Normal bias handles the slanted sun; depth bias the rest.
-    shadows.bias = 0.001;
-    shadows.normalBias = 0.02;
+    shadows.bias = 0.004;
+    // 0.05 since T-001 turned the sun towards the faces in view: they catch it at a glancing angle.
+    shadows.normalBias = 0.05;
 
     // Catch authoring mistakes early in dev and tests; production trusts the unit-tested data.
     if (import.meta.env.DEV || options.test) {
@@ -433,9 +438,10 @@ export class Game {
 
   /** Animated surface looks (lava, …) as last rendered: merged meshes and base-layer UV offset. */
   get surfaceInfo(): Partial<
-    Record<HazardLook, { meshes: number; offset: { u: number; v: number } }>
+    Record<SurfaceLook, { meshes: number; offset: { u: number; v: number } }>
   > {
-    return this.builtCourse.surfaces();
+    const { u, v } = this.sky.clouds.offset;
+    return { ...this.builtCourse.surfaces(), clouds: { meshes: 1, offset: { u, v } } };
   }
 
   /** Advances the simulation by one fixed step. Depends only on accumulated time (deterministic). */
@@ -716,6 +722,7 @@ export class Game {
     const renderTimeMs = Math.max(0, this.steps - 1 + alpha) * FIXED_STEP_MS;
     this.builtObstacles.update(renderTimeMs);
     this.builtCourse.update(renderTimeMs);
+    this.sky.update(renderTimeMs);
     const p = lerpVec3(this.previousPlayer.position, this.player.position, alpha);
     // Pose and facing change smoothly per step already; only the position is interpolated.
     this.avatar.place(p, this.animation.facing);
@@ -762,6 +769,7 @@ export class Game {
     document.removeEventListener('visibilitychange', this.onPageHidden);
     window.removeEventListener('pagehide', this.onPageHide);
     this.builtCourse.dispose();
+    this.sky.dispose();
     this.scene.dispose();
   }
 }

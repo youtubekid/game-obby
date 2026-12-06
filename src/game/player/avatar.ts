@@ -11,13 +11,13 @@ import type { Vec3 } from '../course/types';
 import type { Pose } from './animation';
 
 /**
- * Original palette: red shirt, navy trousers, warm skin tone, dark eyes. Deeper than they look
- * because the current lighting is bright (lighting balance is T-001); lighter values wash out.
+ * Original palette: red shirt, navy trousers, warm skin tone, dark eyes. Lightened with the T-001
+ * lighting (the earlier, deeper values were tuned for over-bright light and now look muddy).
  */
 const COLORS = {
-  shirt: Color3.FromHexString('#d93a2b'),
-  trousers: Color3.FromHexString('#27315a'),
-  skin: Color3.FromHexString('#c98a5e'),
+  shirt: Color3.FromHexString('#ee4a35'),
+  trousers: Color3.FromHexString('#34437a'),
+  skin: Color3.FromHexString('#f0b48a'),
   eyes: Color3.FromHexString('#141420'),
 };
 

@@ -74,7 +74,7 @@ describe('rampColor', () => {
 describe('generatePattern', () => {
   it('produces opaque RGBA pixels of the requested size, deterministically', () => {
     const patterns = Object.values(SURFACE_SPECS).flatMap((spec) => [spec.base, spec.glow]);
-    expect(Object.keys(SURFACE_SPECS)).toEqual(['lava', 'water']);
+    expect(Object.keys(SURFACE_SPECS)).toEqual(['lava', 'water', 'clouds']);
     expect(patterns).toContain(LAVA_GLOW);
     for (const pattern of patterns) {
       expect(pattern.size).toBeLessThanOrEqual(256);

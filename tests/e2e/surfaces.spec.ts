@@ -26,6 +26,24 @@ test.describe('surfaces', () => {
     expect(await lava(page)).toEqual(first);
   });
 
+  test('the cloud sea drifts with simulation time (horizon view kept for review)', async ({
+    page,
+  }, testInfo) => {
+    await openGame(page, projectRenderer(testInfo), { freeze: 10, settleFrames: 2 });
+    const clouds = () => page.evaluate(() => window.__GAME__?.surfaces().clouds);
+    const first = await clouds();
+    expect(first).toBeDefined();
+    // Look up towards the horizon (lowest pitch), zoomed out.
+    await page.evaluate(() =>
+      window.__GAME__?.input.set({ cameraOrbit: { x: 0, y: -1e6 }, cameraZoom: 1e6 }),
+    );
+    await advanceSteps(page, 30);
+    await page.evaluate(() => window.__GAME__?.input.clear());
+    await advanceSteps(page, 30);
+    expect((await clouds())?.offset).not.toEqual(first?.offset);
+    await page.locator('#game-canvas').screenshot({ path: testInfo.outputPath('sky.png') });
+  });
+
   test('water is as deadly as lava', async ({ page }, testInfo) => {
     await openGame(page, projectRenderer(testInfo), { freeze: 10, settleFrames: 2 });
     // Both stage 3 pools merge into one water mesh.

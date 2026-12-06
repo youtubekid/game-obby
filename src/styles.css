@@ -49,6 +49,10 @@ body {
   gap: 16px;
   align-items: baseline;
   font-variant-numeric: tabular-nums;
+  /* A dark pill keeps the white text readable over bright clouds and sky. */
+  padding: 2px 12px 4px;
+  border-radius: 12px;
+  background: rgb(20 40 80 / 0.35);
 }
 
 .hud-time {

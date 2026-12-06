@@ -519,20 +519,32 @@ Worked top to bottom by `/next`. Status: `Ready` · `In progress` · `Blocked: <
 
 ### T-001 Sky backdrop, drifting cloud sea and lighting for the sky-island look
 
-- Status: Ready
+- Status: Done (2026-12-06)
 - Milestone: M3
 - Labels: tech, art
 - Goal: replace the flat clear colour with a gradient sky and a sea of slowly drifting clouds below the islands,
   and tune lighting for the bright low-poly style. (Originally "image-based lighting"; retargeted because the
   art direction has no metallic PBR surfaces.)
 - Acceptance criteria:
-  - [ ] Gradient sky (material that works on WebGPU and WebGL2) that follows the camera.
-  - [ ] Cloud sea below the course (above `killY`, so falling still reads as "into the clouds"): soft cloud
+  - [x] Gradient sky (material that works on WebGPU and WebGL2) that follows the camera.
+  - [x] Cloud sea below the course (above `killY`, so falling still reads as "into the clouds"): soft cloud
         texture from the T-023 pattern module, drifting from simulation time; never collides.
-  - [ ] Lighting tuned so platform tops no longer saturate (noted in T-020) and colours match the palette.
-  - [ ] No texture files (generated in code); draw calls within the T-018 budget.
+  - [x] Lighting tuned so platform tops no longer saturate (noted in T-020) and colours match the palette.
+  - [x] No texture files (generated in code); draw calls within the T-018 budget.
 - Verification: e2e smoke (no console errors), `surfaces()` reports the cloud drift; visual baselines reviewed
   on WebGPU and WebGL2.
+- Result: pure `environment/sky.ts` (gradient stops, horizon fog 160–420 m, `cloudLayer()` placement) and
+  `skyBackdrop.ts`: an unlit sky dome with vertex-colour gradient (`infiniteDistance`, unfogged), a cloud
+  sheet from the surface module (`clouds` look in `SURFACE_SPECS`: 60 m billows drifting ≈ 1 m/s) at
+  killY + 4 (y −8 on course 1) reaching 450 m past the course, and linear fog in the horizon colour. Not in
+  collision data. Lighting: ambient 0.2, hemispheric 0.45, sun 0.65 (a top face sums to ≈ 1, so colours no
+  longer clip); **the sun now comes from behind the start** (light along +z), so the faces the camera
+  usually sees are lit and shadows fall ahead; shadow bias 0.004 / normal bias 0.05 against acne on those
+  sun-facing sides. Avatar colours lightened back (T-010 had deepened them for the old lighting); the HUD
+  bar got a dark translucent pill to stay readable over the clouds. +2 meshes (+2 draw calls, no shadow
+  pass), initial JS 366.5 kB (+3.7 kB). 6 unit tests (`sky.test.ts`), 1 e2e (clouds drift; horizon view kept
+  in `test-results/…/sky.png`). Baselines, horizon view and the lava/water close-ups reviewed on WebGPU and
+  WebGL2.
 
 ### T-022 Sharp player shadow on a long course
 

@@ -166,6 +166,31 @@ export const WATER_GLOW: PatternOptions = {
   ],
 };
 
+/** Cloud sea: blue-grey hollows to white billow tops. */
+export const CLOUD_BASE: PatternOptions = {
+  size: 256,
+  seed: 401,
+  cells: 5,
+  octaves: 5,
+  palette: [
+    { at: 0.3, rgb: [150, 175, 210] },
+    { at: 0.5, rgb: [205, 220, 240] },
+    { at: 0.65, rgb: [250, 252, 255] },
+  ],
+};
+
+/** Sunlit tops of the billows, added as emission. */
+export const CLOUD_GLOW: PatternOptions = {
+  size: 256,
+  seed: 409,
+  cells: 7,
+  octaves: 3,
+  palette: [
+    { at: 0.5, rgb: [0, 0, 0] },
+    { at: 0.75, rgb: [90, 85, 70] },
+  ],
+};
+
 /** UV scroll of a look's two layers, in texture repeats per second. */
 export interface SurfaceFlow {
   readonly base: { readonly u: number; readonly v: number };
@@ -207,10 +232,21 @@ export const SURFACE_SPECS = {
     // Faster and crossing: ≈ 0.4 m/s and 0.5 m/s.
     flow: { base: { u: 0.05, v: -0.02 }, glow: { u: -0.03, v: -0.055 } },
   },
-} as const satisfies Record<HazardLook, SurfaceSpec>;
+  clouds: {
+    // The sea of clouds below the islands (GDD): soft, bright billows, never a hazard.
+    base: CLOUD_BASE,
+    glow: CLOUD_GLOW,
+    // Big billows: one repeat per 60 m, so the repetition hides under the fog.
+    tileMeters: 60,
+    sideShade: 1,
+    emissive: [0.55, 0.58, 0.62],
+    // ≈ 1 m/s and 1.5 m/s: a slow drift, the layers sliding past each other.
+    flow: { base: { u: 0.017, v: 0.006 }, glow: { u: 0.012, v: -0.02 } },
+  },
+} as const satisfies Record<SurfaceLook, SurfaceSpec>;
 
-/** Animated surface looks (each one merged mesh with its own material). */
-export type SurfaceLook = keyof typeof SURFACE_SPECS;
+/** Animated surface looks: the hazard looks plus the cloud sea. */
+export type SurfaceLook = HazardLook | 'clouds';
 
 /** UV offset of a scrolling layer at simulation time `timeMs`, wrapped to [0, 1) for precision. */
 export function flowOffset(
