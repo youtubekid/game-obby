@@ -209,6 +209,20 @@ export interface SurfaceSpec {
   /** Constant self-light (0..1 per channel) on top of the sun, so colours read in shade. */
   readonly emissive: readonly [number, number, number];
   readonly flow: SurfaceFlow;
+  /** Shader effects (lava and water only; see `surfaceFxPlugin.ts`). */
+  readonly fx?: SurfaceFx;
+}
+
+/** Parameters of the surface shader effects. */
+export interface SurfaceFx {
+  /** `lava`: warped flow and pulsing veins. `water`: sky tint, sun glints and rim foam. */
+  readonly kind: 'lava' | 'water';
+  /** Wave height (m) and length (m) of the gentle bob, and how fast it travels (rad/s). */
+  readonly waveHeight: number;
+  readonly waveLength: number;
+  readonly waveSpeed: number;
+  /** Water: width (m) of the foam band along the rim. */
+  readonly foamWidth: number;
 }
 
 export const SURFACE_SPECS = {
@@ -221,6 +235,8 @@ export const SURFACE_SPECS = {
     emissive: [0.45, 0.4, 0.4],
     // ≈ 0.16 m/s and 0.23 m/s at a 10 m tile: a slow ooze, the layers drifting apart.
     flow: { base: { u: 0.014, v: 0.008 }, glow: { u: -0.02, v: 0.012 } },
+    // Thick and slow: a low, long swell.
+    fx: { kind: 'lava', waveHeight: 0.05, waveLength: 4, waveSpeed: 0.8, foamWidth: 0 },
   },
   water: {
     base: WATER_BASE,
@@ -231,6 +247,7 @@ export const SURFACE_SPECS = {
     emissive: [0.15, 0.2, 0.25],
     // Faster and crossing: ≈ 0.4 m/s and 0.5 m/s.
     flow: { base: { u: 0.05, v: -0.02 }, glow: { u: -0.03, v: -0.055 } },
+    fx: { kind: 'water', waveHeight: 0.07, waveLength: 2.5, waveSpeed: 1.6, foamWidth: 0.4 },
   },
   clouds: {
     // The sea of clouds below the islands (GDD): soft, bright billows, never a hazard.
@@ -247,6 +264,16 @@ export const SURFACE_SPECS = {
 
 /** Animated surface looks: the hazard looks plus the cloud sea. */
 export type SurfaceLook = HazardLook | 'clouds';
+
+/** What tests see of a surface look (`window.__GAME__.surfaces()`). */
+export interface SurfaceInfo {
+  /** Meshes drawn with the look. */
+  readonly meshes: number;
+  /** UV offset of the base texture layer; follows simulation time. */
+  readonly offset: { readonly u: number; readonly v: number };
+  /** Whether the shader effects (waves, flow, foam …) are attached. */
+  readonly fx: boolean;
+}
 
 /** UV offset of a scrolling layer at simulation time `timeMs`, wrapped to [0, 1) for precision. */
 export function flowOffset(

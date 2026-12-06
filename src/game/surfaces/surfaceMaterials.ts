@@ -13,7 +13,9 @@ import {
   worldUvs,
   type PatternOptions,
   type SurfaceLook,
+  type SurfaceSpec,
 } from './patterns';
+import { SurfaceFxPlugin, type SurfaceFxEnvironment } from './surfaceFxPlugin';
 
 export type { SurfaceLook } from './patterns';
 
@@ -25,6 +27,8 @@ export interface SurfaceMaterial {
   update(timeMs: number): void;
   /** Current UV offset of the base layer, for tests. */
   readonly offset: { u: number; v: number };
+  /** Whether the shader effects (`SurfaceFxPlugin`) are attached. */
+  readonly fx: boolean;
   dispose(): void;
 }
 
@@ -47,10 +51,16 @@ function patternTexture(scene: Scene, name: string, pattern: PatternOptions): Ra
 /**
  * An animated surface look (`SURFACE_SPECS`): a scrolling base texture plus a glow layer moving
  * the other way, added as emission (lava veins, water ripple highlights). Sides are darker
- * through vertex shading. Generated in code: nothing is downloaded.
+ * through vertex shading. Generated in code: nothing is downloaded. Looks with `fx` (lava, water)
+ * also get the shader effects of `SurfaceFxPlugin` when `env` is given and the mesh was built by
+ * `surfaceGeometry`.
  */
-export function createSurfaceMaterial(scene: Scene, look: SurfaceLook): SurfaceMaterial {
-  const spec = SURFACE_SPECS[look];
+export function createSurfaceMaterial(
+  scene: Scene,
+  look: SurfaceLook,
+  env?: SurfaceFxEnvironment,
+): SurfaceMaterial {
+  const spec: SurfaceSpec = SURFACE_SPECS[look];
   const base = patternTexture(scene, `${look}-base`, spec.base);
   const glow = patternTexture(scene, `${look}-glow`, spec.glow);
   const material = new StandardMaterial(`surface-${look}-mat`, scene);
@@ -58,10 +68,12 @@ export function createSurfaceMaterial(scene: Scene, look: SurfaceLook): SurfaceM
   material.emissiveTexture = glow;
   material.emissiveColor = new Color3(...spec.emissive);
   material.specularColor = Color3.Black();
+  const fx = spec.fx && env ? new SurfaceFxPlugin(material, spec.fx, env) : null;
   const offset = { u: 0, v: 0 };
   return {
     material,
     offset,
+    fx: fx !== null,
     prepare(mesh) {
       const positions = mesh.getVerticesData(VertexBuffer.PositionKind);
       const normals = mesh.getVerticesData(VertexBuffer.NormalKind);
@@ -83,6 +95,7 @@ export function createSurfaceMaterial(scene: Scene, look: SurfaceLook): SurfaceM
       glow.vOffset = g.v;
       offset.u = b.u;
       offset.v = b.v;
+      if (fx) fx.time = timeMs / 1000;
     },
     dispose() {
       material.dispose();

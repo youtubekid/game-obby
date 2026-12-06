@@ -29,8 +29,9 @@ import {
   type CameraState,
 } from './camera/followCamera';
 import { buildCourse, type BuiltCourse } from './course/buildCourse';
+import { skyColor } from './environment/sky';
 import { createSkyBackdrop, type SkyBackdrop } from './environment/skyBackdrop';
-import type { SurfaceLook } from './surfaces/patterns';
+import type { SurfaceInfo, SurfaceLook } from './surfaces/patterns';
 import { course1 } from './course/course1';
 import {
   allMovers,
@@ -225,7 +226,12 @@ export class Game {
       ];
       if (errors.length > 0) throw new Error(`Invalid course: ${errors.join('; ')}`);
     }
-    this.builtCourse = buildCourse(this.scene, this.course, shadows);
+    const sunDirection = sun.direction.normalizeToNew();
+    this.builtCourse = buildCourse(this.scene, this.course, shadows, {
+      sunDirection: { x: sunDirection.x, y: sunDirection.y, z: sunDirection.z },
+      // Low sky just above the horizon: what water reflects at grazing angles.
+      skyColor: skyColor(0.15),
+    });
     this.builtObstacles = buildObstacles(this.scene, this.course, shadows);
     this.spinners = allSpinners(this.course);
     this.movers = allMovers(this.course);
@@ -437,11 +443,9 @@ export class Game {
   }
 
   /** Animated surface looks (lava, …) as last rendered: merged meshes and base-layer UV offset. */
-  get surfaceInfo(): Partial<
-    Record<SurfaceLook, { meshes: number; offset: { u: number; v: number } }>
-  > {
+  get surfaceInfo(): Partial<Record<SurfaceLook, SurfaceInfo>> {
     const { u, v } = this.sky.clouds.offset;
-    return { ...this.builtCourse.surfaces(), clouds: { meshes: 1, offset: { u, v } } };
+    return { ...this.builtCourse.surfaces(), clouds: { meshes: 1, offset: { u, v }, fx: false } };
   }
 
   /** Advances the simulation by one fixed step. Depends only on accumulated time (deterministic). */

@@ -17,6 +17,9 @@ test.describe('surfaces', () => {
     await openGame(page, renderer, { freeze: 30, settleFrames: 2 });
     const first = await lava(page);
     expect(first?.meshes).toBe(1);
+    // Shader effects (flow, waves) are on for lava and water, not for the cloud sea.
+    const all = await page.evaluate(() => window.__GAME__?.surfaces());
+    expect([all?.lava?.fx, all?.water?.fx, all?.clouds?.fx]).toEqual([true, true, false]);
     await advanceSteps(page, 60);
     const later = await lava(page);
     expect(later?.offset).not.toEqual(first?.offset);

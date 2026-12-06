@@ -546,6 +546,37 @@ Worked top to bottom by `/next`. Status: `Ready` · `In progress` · `Blocked: <
   in `test-results/…/sky.png`). Baselines, horizon view and the lava/water close-ups reviewed on WebGPU and
   WebGL2.
 
+### T-025 Shader effects for lava and water (WebGPU and WebGL2)
+
+- Status: Done (2026-12-06)
+- Milestone: M3
+- Labels: art, tech
+- Goal: lava visibly flows and pulses, water reflects the sky, sparkles in the sun and foams at its rims, and
+  both surfaces gently bob; same look on WebGPU and WebGL2 (asked for by the user after T-023/T-024).
+- Acceptance criteria:
+  - [x] A material plugin on the existing surface material with hand-written GLSL **and** WGSL snippets (no
+        runtime shader conversion, no Node Material), enabled for lava and water only.
+  - [x] Lava: texture coordinates warped by a second, slower noise lookup (flow), veins pulse.
+  - [x] Water: Fresnel tint towards the sky colour, sun glints, a foam band along pool rims from per-vertex
+        rim distance (no depth pre-pass).
+  - [x] Both: vertex waves on a tessellated top (≈ 1 m cells); side top edges move with the top (no cracks).
+  - [x] Pure geometry module (unit-tested: vertex counts, winding matches Babylon's, top weights, rim
+        distances); animation from simulation time (deterministic screenshots); draw calls unchanged.
+- Verification: unit tests; e2e smoke has no shader errors on both renderers; close-ups and baselines reviewed.
+- Result: `SurfaceFxPlugin` (`MaterialPluginBase`, priority 200) injects into the surface `StandardMaterial`
+  at Babylon's custom points, in GLSL and WGSL kept line-for-line equivalent (reviewed). Waves: two crossing
+  sine products (lava 5 cm / 4 m / slow, water 7 cm / 2.5 m), analytic normals on tops. Lava: base texture
+  re-sampled through a warp from a 0.43×-scale lookup of itself drifting with time (streaky, swirling flow);
+  glow veins pulse along a travelling sine. Water: Fresnel (power 4) towards the low-sky colour, twinkling
+  sparkles from two crossing ripple lookups (stylised: masked by sun height, not a true reflection, since the
+  sun is behind the usual camera), foam band 0.4 m from the rim. `surfaceGeometry.ts` (pure) builds the pools
+  with ≈ 1 m top cells and a `surf` attribute (rim distance, wave weight), so side top edges ride the waves.
+  Surfaces no longer cast shadows (the shadow pass would draw them flat). Draw calls unchanged (still one mesh
+  per look; covered by `perf.spec.ts`'s budget); initial JS 368.9 kB (+2.4 kB). `surfaces()` adds `fx`.
+  6 unit tests, e2e asserts fx on lava/water only; smoke shows no shader errors on WebGPU or WebGL2; lava and
+  water close-ups identical on both renderers and reviewed; baselines reviewed (only the far lava changed).
+  Not done (suggested earlier, lower value): embers, glow/bloom, heat shimmer.
+
 ### T-022 Sharp player shadow on a long course
 
 - Status: Ready

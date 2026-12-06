@@ -3,8 +3,11 @@ import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import type { Scene } from '@babylonjs/core/scene';
-import { SURFACE_SPECS } from '../surfaces/patterns';
+import { SURFACE_SPECS, type SurfaceInfo } from '../surfaces/patterns';
+import { SURF_ATTRIBUTE, type SurfaceFxEnvironment } from '../surfaces/surfaceFxPlugin';
+import { surfaceGeometry } from '../surfaces/surfaceGeometry';
 import {
   createSurfaceMaterial,
   type SurfaceLook,
@@ -24,18 +27,53 @@ export interface BuiltCourse {
   /** Animates the surface looks (lava flow) to simulation time `timeMs`. */
   update(timeMs: number): void;
   /** Per surface look: merged meshes using it and the base layer's current UV offset. */
-  surfaces(): Partial<Record<SurfaceLook, { meshes: number; offset: { u: number; v: number } }>>;
+  surfaces(): Partial<Record<SurfaceLook, SurfaceInfo>>;
   dispose(): void;
 }
 
 const isSurfaceLook = (key: string): key is SurfaceLook => key in SURFACE_SPECS;
+
+function mergeBoxes(name: string, pieces: readonly Piece[], scene: Scene): Mesh {
+  const boxes = pieces.map((piece) => {
+    const box = CreateBox(
+      piece.id,
+      { width: piece.size.x, height: piece.size.y, depth: piece.size.z },
+      scene,
+    );
+    box.position.set(piece.center.x, piece.center.y, piece.center.z);
+    return box;
+  });
+  const merged = Mesh.MergeMeshes(boxes, true, true);
+  if (!merged) throw new Error(`Could not merge course meshes for ${name}`);
+  merged.name = name;
+  return merged;
+}
+
+/** One mesh for all pieces of a surface look, with the `surf` attribute its shader effects use. */
+function surfaceMesh(name: string, pieces: readonly Piece[], scene: Scene): Mesh {
+  const geometry = surfaceGeometry(pieces);
+  const mesh = new Mesh(name, scene);
+  const data = new VertexData();
+  data.positions = geometry.positions;
+  data.normals = geometry.normals;
+  data.indices = geometry.indices;
+  data.applyToMesh(mesh);
+  mesh.setVerticesData(SURF_ATTRIBUTE, geometry.surf, false, 2);
+  return mesh;
+}
 
 /**
  * Builds the static meshes of a course. Solids are merged per colour (or per animated surface look,
  * e.g. lava) so the whole course costs one draw call per group, which keeps mobile GPUs happy
  * (ADR 0006).
  */
-export function buildCourse(scene: Scene, course: Course, shadows?: ShadowGenerator): BuiltCourse {
+export function buildCourse(
+  scene: Scene,
+  course: Course,
+  shadows?: ShadowGenerator,
+  /** Sun and sky for the lava/water shader effects; without it the surfaces are plain textures. */
+  env?: SurfaceFxEnvironment,
+): BuiltCourse {
   // Most solids are one box; climbable walls are drawn as a stack of stripes (solidPieces).
   const groups = new Map<string, Piece[]>();
   for (const solid of allSolids(course)) {
@@ -53,22 +91,14 @@ export function buildCourse(scene: Scene, course: Course, shadows?: ShadowGenera
   const materials: StandardMaterial[] = [];
   const surfaces = new Map<SurfaceLook, SurfaceMaterial>();
   for (const [key, pieces] of groups) {
-    const boxes = pieces.map((piece) => {
-      const box = CreateBox(
-        piece.id,
-        { width: piece.size.x, height: piece.size.y, depth: piece.size.z },
-        scene,
-      );
-      box.position.set(piece.center.x, piece.center.y, piece.center.z);
-      return box;
-    });
-    // Merging bakes the positions into world space, which the surface UV projection relies on.
-    const merged = Mesh.MergeMeshes(boxes, true, true);
-    if (!merged) throw new Error(`Could not merge course meshes for ${key}`);
-    merged.name = `course-${key}`;
+    // Animated surfaces get tessellated tops (waves) built directly in world space; the rest are
+    // plain boxes merged into one mesh (merging bakes them into world space too).
+    const merged = isSurfaceLook(key)
+      ? surfaceMesh(`course-${key}`, pieces, scene)
+      : mergeBoxes(`course-${key}`, pieces, scene);
 
     if (isSurfaceLook(key)) {
-      const surface = createSurfaceMaterial(scene, key);
+      const surface = createSurfaceMaterial(scene, key, env);
       surface.prepare(merged);
       merged.material = surface.material;
       surfaces.set(key, surface);
@@ -83,7 +113,9 @@ export function buildCourse(scene: Scene, course: Course, shadows?: ShadowGenera
     }
     merged.receiveShadows = true;
     merged.freezeWorldMatrix();
-    shadows?.addShadowCaster(merged);
+    // Surfaces don't cast: flat pools shadow nothing worth seeing, and the shadow pass draws them
+    // without their waves, so wave troughs would dip below their own caster (acne).
+    if (!isSurfaceLook(key)) shadows?.addShadowCaster(merged);
     meshes.push(merged);
   }
 
@@ -99,6 +131,7 @@ export function buildCourse(scene: Scene, course: Course, shadows?: ShadowGenera
           {
             meshes: meshes.filter((m) => m.material === surface.material).length,
             offset: { u: surface.offset.u, v: surface.offset.v },
+            fx: surface.fx,
           },
         ]),
       );
