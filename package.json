@@ -40,10 +40,10 @@
     "*.{json,md,yml,yaml,css,html}": "prettier --write"
   },
   "dependencies": {
-    "@babylonjs/core": "^9.37.1"
+    "@babylonjs/core": "^9.38.1"
   },
   "devDependencies": {
-    "@babylonjs/inspector": "^9.37.1",
+    "@babylonjs/inspector": "^9.38.1",
     "@commitlint/cli": "^21.2.4",
     "@commitlint/config-conventional": "^21.2.4",
     "@eslint/js": "^10.0.1",
